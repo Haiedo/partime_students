@@ -13,7 +13,7 @@ public record ApplicantResponse(
         Long id, Long jobId, String jobTitle, JobStatus jobStatus,
         Long studentId, String fullName, String email, String phone,
         String school, String major, String skills, String cvUrl, String coverLetter,
-        ApplicationStatus status, LocalDateTime appliedAt, LocalDateTime updatedAt
+        ApplicationStatus status, LocalDateTime appliedAt, LocalDateTime updatedAt, Long studentUserId
 ) {
     public static ApplicantResponse from(Application a) {
         JobPost j = a.getJob();
@@ -22,6 +22,6 @@ public record ApplicantResponse(
         return new ApplicantResponse(a.getId(), j.getId(), j.getTitle(), j.getStatus(),
                 s.getId(), u.getFullName(), u.getEmail(), u.getPhone(),
                 s.getSchool(), s.getMajor(), s.getSkills(), a.getCvUrl(), a.getCoverLetter(),
-                a.getStatus(), a.getAppliedAt(), a.getUpdatedAt());
+                a.getStatus(), a.getAppliedAt(), a.getUpdatedAt(), u.getId());
     }
 }

@@ -89,6 +89,7 @@ public class ReviewService {
         List<ReviewResponse> list = reviews.findByRevieweeIdOrderByCreatedAtDesc(userId).stream()
                 .map(ReviewResponse::from).toList();
         double avg = list.stream().mapToInt(ReviewResponse::rating).average().orElse(0);
-        return new ReviewSummary(u.getId(), u.getFullName(), Math.round(avg * 10) / 10.0, list.size(), list);
+        return new ReviewSummary(u.getId(), u.getFullName(), u.getRole().name(),
+                Math.round(avg * 10) / 10.0, list.size(), list);
     }
 }
