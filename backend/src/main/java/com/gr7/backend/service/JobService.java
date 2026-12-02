@@ -126,18 +126,24 @@ public class JobService {
     }
 
     /**
-     * Cập nhật trạng thái công việc (PB-12): chỉ OPEN → FILLED → COMPLETED.
-     * Chuyển sang "Đã đủ người" cần có ít nhất 1 ứng viên đã được nhận.
+     * Cập nhật trạng thái công việc (PB-12): OPEN → FILLED; OPEN / FILLED / CLOSED → COMPLETED.
+     * Cả hai bước đều cần ít nhất 1 ứng viên đã được nhận (không bắt buộc nhận đủ số người tối đa).
      */
     @Transactional
     public JobResponse changeStatus(Long userId, Long jobId, JobStatus next) {
         JobPost j = ownedJob(userId, jobId);
         if (!j.getStatus().canMoveTo(next)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "Chỉ được chuyển lần lượt: Đang tuyển → Đã đủ người → Hoàn thành");
+            throw new ApiException(HttpStatus.BAD_REQUEST, next == JobStatus.COMPLETED
+                    ? "Tin đang chờ duyệt, bị từ chối hoặc đã hoàn thành nên không chuyển sang Hoàn thành được"
+                    : "Chỉ tin Đang tuyển mới chuyển sang Đã đủ người được");
         }
-        if (next == JobStatus.FILLED && applications.countByJobIdAndStatus(jobId, ApplicationStatus.ACCEPTED) == 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Tin chưa nhận ứng viên nào, chưa thể chuyển sang Đã đủ người");
+        if (j.isHidden()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Tin đang bị quản trị viên ẩn, không đổi trạng thái được");
+        }
+        if (applications.countByJobIdAndStatus(jobId, ApplicationStatus.ACCEPTED) == 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, next == JobStatus.FILLED
+                    ? "Tin chưa nhận ứng viên nào, chưa thể chuyển sang Đã đủ người"
+                    : "Tin chưa nhận ứng viên nào, chưa thể hoàn thành công việc");
         }
         j.setStatus(next);
         // PB-14: báo cho các sinh viên đã được nhận
@@ -150,13 +156,28 @@ public class JobService {
         return JobResponse.from(j);
     }
 
+    /** Mở lại tin đã đóng hoặc đã chuyển "Đã đủ người" để tiếp tục nhận đơn. */
+    @Transactional
+    public JobResponse reopen(Long userId, Long jobId) {
+        JobPost j = ownedJob(userId, jobId);
+        if (!j.getStatus().canReopen()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Chỉ mở lại được tin đã đóng hoặc đã đủ người");
+        }
+        if (j.isHidden()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Tin đang bị quản trị viên ẩn, không mở lại được");
+        }
+        j.setStatus(JobStatus.OPEN);
+        return JobResponse.from(j);
+    }
+
     @Transactional(readOnly = true)
     public List<MyJobResponse> listMine(Long userId) {
         EmployerProfile e = employerOf(userId);
         return jobs.findByEmployerIdOrderByCreatedAtDesc(e.getId()).stream()
                 .map(j -> MyJobResponse.from(j,
                         applications.countByJobId(j.getId()),
-                        applications.countByJobIdAndStatus(j.getId(), ApplicationStatus.PENDING)))
+                        applications.countByJobIdAndStatus(j.getId(), ApplicationStatus.PENDING),
+                        applications.countByJobIdAndStatus(j.getId(), ApplicationStatus.ACCEPTED)))
                 .toList();
     }
 

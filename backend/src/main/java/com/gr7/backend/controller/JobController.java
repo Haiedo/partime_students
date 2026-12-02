@@ -40,7 +40,7 @@ public class JobController {
         return ResponseEntity.noContent().build();
     }
 
-    /** PB-12: {"status":"FILLED"} hoặc {"status":"COMPLETED"}; sai thứ tự → 400. */
+    /** PB-12: {"status":"FILLED"} (từ OPEN) hoặc {"status":"COMPLETED"} (từ OPEN / FILLED / CLOSED); sai → 400. */
     @PatchMapping("/{id}/status")
     public JobResponse changeStatus(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
                                     @Valid @RequestBody JobStatusRequest req) {
@@ -50,5 +50,11 @@ public class JobController {
     @PatchMapping("/{id}/close")
     public JobResponse close(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
         return service.close(CurrentUser.id(jwt), id);
+    }
+
+    /** Mở lại tin đã đóng / đã đủ người → Đang tuyển. */
+    @PatchMapping("/{id}/reopen")
+    public JobResponse reopen(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return service.reopen(CurrentUser.id(jwt), id);
     }
 }

@@ -164,6 +164,7 @@ export default function JobDetailPage() {
               <div className="preview-contact">
                 {job.contactEmail && <span>{job.contactEmail}</span>}
                 {job.contactPhone && <span>{job.contactPhone}</span>}
+                {job.employerUserId && <Link to={`/users/${job.employerUserId}/reviews`}>Xem đánh giá nhà tuyển dụng</Link>}
               </div>
             ) : (
               <div className="contact-locked">

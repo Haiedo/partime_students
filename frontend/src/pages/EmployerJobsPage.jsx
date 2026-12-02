@@ -21,11 +21,29 @@ const APP_TABS = [
   ['ALL', 'Tất cả'],
 ];
 
-// PB-12: mỗi trạng thái chỉ có một bước tiếp theo hợp lệ
-const NEXT = {
-  OPEN: { status: 'FILLED', label: 'Đã đủ người', title: 'Chuyển sang Đã đủ người?', text: 'sẽ ngừng nhận đơn mới. Các sinh viên đã được nhận sẽ nhận thông báo.', done: 'Đã chuyển tin sang Đã đủ người' },
-  FILLED: { status: 'COMPLETED', label: 'Hoàn thành', title: 'Xác nhận công việc đã hoàn thành?', text: 'sẽ chuyển sang Hoàn thành. Sau đó bạn và sinh viên có thể đánh giá lẫn nhau.', done: 'Công việc đã hoàn thành, bạn có thể đánh giá sinh viên ở trang Xem ứng viên' },
+// PB-12: các thao tác đổi trạng thái tin. Đã đủ người chỉ từ Đang tuyển; Hoàn thành được từ
+// Đang tuyển / Đã đủ người / Đã đóng – chỉ cần đã nhận ít nhất 1 sinh viên, không bắt buộc đủ số người tối đa.
+const ACTIONS = {
+  filled: {
+    status: 'FILLED', label: 'Đã đủ người', title: 'Chuyển sang Đã đủ người?',
+    text: 'sẽ ngừng nhận đơn mới. Các sinh viên đã được nhận sẽ nhận thông báo. Bạn vẫn có thể mở lại tin nếu cần tuyển thêm.',
+    done: 'Đã chuyển tin sang Đã đủ người',
+  },
+  complete: {
+    status: 'COMPLETED', label: 'Hoàn thành', title: 'Xác nhận công việc đã hoàn thành?',
+    text: 'sẽ chuyển sang Hoàn thành. Sau đó bạn và sinh viên đã được nhận có thể đánh giá lẫn nhau.',
+    done: 'Công việc đã hoàn thành, bạn có thể đánh giá sinh viên ở trang Xem ứng viên',
+  },
+  reopen: {
+    label: 'Mở lại tin', title: 'Mở lại tin tuyển dụng?',
+    text: 'sẽ chuyển về Đang tuyển, hiện lại trong tìm kiếm và sinh viên ứng tuyển được tiếp.',
+    done: 'Đã mở lại tin, sinh viên có thể ứng tuyển tiếp',
+  },
 };
+
+const canFill = (j) => j.status === 'OPEN' && !j.hidden && j.acceptedCount > 0;
+const canComplete = (j) => ['OPEN', 'FILLED', 'CLOSED'].includes(j.status) && !j.hidden && j.acceptedCount > 0;
+const canReopen = (j) => (j.status === 'CLOSED' || j.status === 'FILLED') && !j.hidden;
 
 const matchJobTab = (j, k) => {
   if (k === 'ALL') return true;
@@ -43,7 +61,7 @@ export default function EmployerJobsPage() {
   // Dữ liệu tin tuyển dụng
   const [jobs, setJobs] = useState(null);
   const [tab, setTab] = useState(location.state?.tab || 'OPEN');
-  const [askJob, setAskJob] = useState(null); // { type: 'close' | 'delete' | 'status', job }
+  const [askJob, setAskJob] = useState(null); // { type: 'close' | 'delete' | 'filled' | 'complete' | 'reopen', job }
 
   // Dữ liệu đơn ứng tuyển (tải khi bấm vào Tổng số đơn / Đơn ứng tuyển chờ duyệt)
   const [apps, setApps] = useState(null);
@@ -102,10 +120,12 @@ export default function EmployerJobsPage() {
     setBusy(true);
     try {
       if (type === 'close') await client.patch(`/api/jobs/${job.id}/close`);
-      else if (type === 'status') await client.patch(`/api/jobs/${job.id}/status`, { status: NEXT[job.status].status });
+      else if (type === 'reopen') await client.patch(`/api/jobs/${job.id}/reopen`);
+      else if (ACTIONS[type]) await client.patch(`/api/jobs/${job.id}/status`, { status: ACTIONS[type].status });
       else await client.delete(`/api/jobs/${job.id}`);
-      const done = { close: 'Đã đóng tin, sinh viên không ứng tuyển được nữa', delete: 'Đã xóa tin', status: NEXT[job.status]?.done };
-      setToast({ text: done[type], type: 'success' });
+      const done = { close: 'Đã đóng tin, sinh viên không ứng tuyển được nữa', delete: 'Đã xóa tin' };
+      setToast({ text: done[type] || ACTIONS[type].done, type: 'success' });
+      if (type === 'reopen') setTab('OPEN');
       await loadJobs();
       if (apps !== null) loadApps();
     } catch (err) {
@@ -222,7 +242,7 @@ export default function EmployerJobsPage() {
                     <span className="salary">{salaryText(j)}</span>
                     <span className="chip">{j.location}</span>
                     <span className="chip">{j.category}</span>
-                    <span className="chip">Cần {j.slots} người</span>
+                    <span className="chip">Đã nhận {j.acceptedCount}/{j.slots} người</span>
                     <span className="when">Đăng ngày {dateText(j.createdAt)}</span>
                   </div>
                   {j.status === 'REJECTED' && j.rejectReason && (
@@ -240,9 +260,19 @@ export default function EmployerJobsPage() {
                   {(j.status === 'OPEN' || j.status === 'PENDING' || j.status === 'REJECTED') && (
                     <Link to={`/employer/jobs/${j.id}/edit`} className="btn ghost small">Sửa</Link>
                   )}
-                  {NEXT[j.status] && !j.hidden && j.applicationCount > 0 && (
-                    <button type="button" className="btn accent small" onClick={() => setAskJob({ type: 'status', job: j })}>
-                      {NEXT[j.status].label}
+                  {canFill(j) && (
+                    <button type="button" className="btn ghost small" onClick={() => setAskJob({ type: 'filled', job: j })}>
+                      {ACTIONS.filled.label}
+                    </button>
+                  )}
+                  {canComplete(j) && (
+                    <button type="button" className="btn accent small" onClick={() => setAskJob({ type: 'complete', job: j })}>
+                      {ACTIONS.complete.label}
+                    </button>
+                  )}
+                  {canReopen(j) && (
+                    <button type="button" className="btn ghost small" onClick={() => setAskJob({ type: 'reopen', job: j })}>
+                      {ACTIONS.reopen.label}
                     </button>
                   )}
                   {j.status === 'OPEN' && (
@@ -308,6 +338,7 @@ export default function EmployerJobsPage() {
                     {a.cvUrl
                       ? <a href={fileUrl(a.cvUrl)} target="_blank" rel="noreferrer">Xem CV</a>
                       : <span>Không kèm CV</span>}
+                    {a.studentUserId && <Link to={`/users/${a.studentUserId}/reviews`}>Xem đánh giá</Link>}
                   </div>
                 </div>
                 <div className="row-side">
@@ -330,17 +361,17 @@ export default function EmployerJobsPage() {
       )}
 
       {/* Hộp thoại xác nhận cho tin tuyển dụng */}
-      {askJob?.type === 'status' && (
+      {askJob && ACTIONS[askJob.type] && (
         <Confirm
-          title={NEXT[askJob.job.status].title}
-          text={`Tin "${askJob.job.title}" ${NEXT[askJob.job.status].text}`}
-          okText={NEXT[askJob.job.status].label}
+          title={ACTIONS[askJob.type].title}
+          text={`Tin "${askJob.job.title}" ${ACTIONS[askJob.type].text}`}
+          okText={ACTIONS[askJob.type].label}
           busy={busy}
           onOk={doJobAction}
           onClose={() => setAskJob(null)}
         />
       )}
-      {askJob && askJob.type !== 'status' && (
+      {askJob && !ACTIONS[askJob.type] && (
         <Confirm
           title={askJob.type === 'close' ? 'Đóng tin tuyển dụng?' : 'Xóa tin tuyển dụng?'}
           text={askJob.type === 'close'

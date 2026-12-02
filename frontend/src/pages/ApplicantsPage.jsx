@@ -109,6 +109,7 @@ export default function ApplicantsPage() {
                 {a.cvUrl
                   ? <a href={fileUrl(a.cvUrl)} target="_blank" rel="noreferrer">Xem CV</a>
                   : <span>Không kèm CV</span>}
+                {a.studentUserId && <Link to={`/users/${a.studentUserId}/reviews`}>Xem đánh giá</Link>}
               </div>
             </div>
             <div className="row-side">

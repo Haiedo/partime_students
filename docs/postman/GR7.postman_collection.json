@@ -2767,7 +2767,7 @@
           }
         },
         {
-          "name": "PB-12: Nhảy cóc OPEN → COMPLETED → 400",
+          "name": "PB-12: Hoàn thành khi chưa nhận ai → 400",
           "event": [
             {
               "listen": "test",

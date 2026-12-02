@@ -66,7 +66,10 @@ export default function MyApplicationsPage() {
             <div className="job-logo">{initials(a.companyName)}</div>
             <div className="row-main">
               <Link to={`/jobs/${a.jobId}`} className="job-title">{a.jobTitle}</Link>
-              <div className="job-company">{a.companyName} · {a.location}</div>
+              <div className="job-company">
+                {a.companyName} · {a.location}
+                {a.employerUserId && <> · <Link to={`/users/${a.employerUserId}/reviews`}>Xem đánh giá nhà tuyển dụng</Link></>}
+              </div>
               <div className="job-meta">
                 <span className="salary">{salaryText(a)}</span>
                 <span className="chip">Nộp ngày {dateText(a.appliedAt)}</span>

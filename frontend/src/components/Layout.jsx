@@ -11,8 +11,9 @@ const MENU = {
     ['Việc đã lưu', '/student/saved'],
     ['Đơn của tôi', '/student/applications'],
     ['Hồ sơ', '/student/profile'],
+    ['Đánh giá', '/reviews/me'],
   ],
-  EMPLOYER: [['Tin của tôi', '/employer/jobs'], ['Hồ sơ công ty', '/employer/profile']],
+  EMPLOYER: [['Tin của tôi', '/employer/jobs'], ['Hồ sơ công ty', '/employer/profile'], ['Đánh giá', '/reviews/me']],
   ADMIN: [['Quản trị', '/admin']],
 };
 
