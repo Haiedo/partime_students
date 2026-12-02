@@ -15,7 +15,7 @@ public record JobResponse(
         BigDecimal salaryMin, BigDecimal salaryMax, SalaryUnit salaryUnit, String workTime,
         Integer slots, JobStatus status, LocalDateTime createdAt, LocalDateTime updatedAt,
         Long employerId, String companyName, String companyAddress, String companyDescription,
-        String contactEmail, String contactPhone
+        String contactEmail, String contactPhone, Long employerUserId
 ) {
     // Email và số điện thoại nhà tuyển dụng tự gõ trong phần mô tả cũng phải che với khách
     private static final Pattern EMAIL = Pattern.compile("[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+");
@@ -28,7 +28,7 @@ public record JobResponse(
                 j.getSalaryMin(), j.getSalaryMax(), j.getSalaryUnit(), j.getWorkTime(),
                 j.getSlots(), j.getStatus(), j.getCreatedAt(), j.getUpdatedAt(),
                 e.getId(), e.getCompanyName(), e.getAddress(), e.getDescription(),
-                e.getContactEmail(), e.getContactPhone());
+                e.getContactEmail(), e.getContactPhone(), e.getUser().getId());
     }
 
     /**
@@ -38,7 +38,7 @@ public record JobResponse(
     public JobResponse withoutContact() {
         return new JobResponse(id, title, mask(description), category, location, salaryMin, salaryMax, salaryUnit, workTime,
                 slots, status, createdAt, updatedAt, employerId, companyName, companyAddress, mask(companyDescription),
-                null, null);
+                null, null, employerUserId);
     }
 
     static String mask(String text) {

@@ -14,12 +14,13 @@ public record MyApplicationResponse(
         Long id, Long jobId, String jobTitle, String companyName, String location,
         BigDecimal salaryMin, BigDecimal salaryMax, SalaryUnit salaryUnit, JobStatus jobStatus,
         ApplicationStatus status, String coverLetter, String cvUrl,
-        LocalDateTime appliedAt, LocalDateTime updatedAt
+        LocalDateTime appliedAt, LocalDateTime updatedAt, Long employerUserId
 ) {
     public static MyApplicationResponse from(Application a) {
         JobPost j = a.getJob();
         return new MyApplicationResponse(a.getId(), j.getId(), j.getTitle(), j.getEmployer().getCompanyName(),
                 j.getLocation(), j.getSalaryMin(), j.getSalaryMax(), j.getSalaryUnit(), j.getStatus(),
-                a.getStatus(), a.getCoverLetter(), a.getCvUrl(), a.getAppliedAt(), a.getUpdatedAt());
+                a.getStatus(), a.getCoverLetter(), a.getCvUrl(), a.getAppliedAt(), a.getUpdatedAt(),
+                j.getEmployer().getUser().getId());
     }
 }

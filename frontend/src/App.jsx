@@ -20,11 +20,13 @@ import AdminPage from './pages/AdminPage';
 import MatchedJobsPage from './pages/MatchedJobsPage';
 import AdminUserDetailPage from './pages/AdminUserDetailPage';
 import AdminJobDetailPage from './pages/AdminJobDetailPage';
+import ReviewsPage from './pages/ReviewsPage';
 import './App.css';
 
 const SV = ['STUDENT'];
 const NTD = ['EMPLOYER'];
 const AD = ['ADMIN'];
+const SV_NTD = ['STUDENT', 'EMPLOYER'];
 
 export default function App() {
   return (
@@ -51,6 +53,9 @@ export default function App() {
             <Route path="/employer/jobs/:id/edit" element={<ProtectedRoute roles={NTD}><JobFormPage /></ProtectedRoute>} />
             <Route path="/employer/jobs/:id/applicants" element={<ProtectedRoute roles={NTD}><ApplicantsPage /></ProtectedRoute>} />
             
+            <Route path="/reviews/me" element={<ProtectedRoute roles={SV_NTD}><ReviewsPage /></ProtectedRoute>} />
+            <Route path="/users/:id/reviews" element={<ProtectedRoute><ReviewsPage /></ProtectedRoute>} />
+
             <Route path="/admin" element={<ProtectedRoute roles={AD}><AdminPage /></ProtectedRoute>} />
             <Route path="/admin/users/:id" element={<ProtectedRoute roles={AD}><AdminUserDetailPage /></ProtectedRoute>} />
             <Route path="/admin/jobs/:id" element={<ProtectedRoute roles={AD}><AdminJobDetailPage /></ProtectedRoute>} />
