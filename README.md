@@ -93,8 +93,9 @@ Chạy backend bằng `./mvnw spring-boot:run` trong thư mục `backend` để 
 ## API thêm ở Sprint 4–5
 | Phương thức | Đường dẫn | Ai gọi được |
 |---|---|---|
-| PATCH | /api/jobs/{id}/status | Nhà tuyển dụng (chủ tin) |
-| POST | /api/applications/{id}/reviews · GET /api/users/{id}/reviews, /api/reviews/me | SV, NTD |
+| PATCH | /api/jobs/{id}/status (body `{"status":"FILLED"}` từ Đang tuyển, hoặc `COMPLETED` từ Đang tuyển / Đã đủ người / Đã đóng; cần đã nhận ít nhất 1 sinh viên) | Nhà tuyển dụng (chủ tin) |
+| PATCH | /api/jobs/{id}/reopen (mở lại tin Đã đóng hoặc Đã đủ người về Đang tuyển; tin bị quản trị viên ẩn thì không mở được) | Nhà tuyển dụng (chủ tin) |
+| POST | /api/applications/{id}/reviews · GET /api/users/{id}/reviews (giao diện: trang Đánh giá `/reviews/me`, `/users/{id}/reviews`), /api/reviews/me | SV, NTD |
 | GET, PATCH | /api/notifications/me, /api/notifications/{id}/read, /api/notifications/me/read-all | Đã đăng nhập |
 | GET, PATCH | /api/admin/users, /api/admin/users/{id}, …/lock, …/unlock | Quản trị viên |
 | GET, PATCH | /api/admin/jobs, /api/admin/jobs/{id}, …/approve, …/reject, …/hide, …/unhide | Quản trị viên |
